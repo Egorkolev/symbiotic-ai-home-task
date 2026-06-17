@@ -7,7 +7,7 @@ export default function ClientPage() {
     const [element, setElement] = useState<string>('');
 
     useEffect(() => {     // Files in the public folder are accessible from the root URL "/"
-        fetch('/accets.txt').then((response) => response.text()).then((data) => setText(data));
+        fetch('/assets.txt').then((response) => response.text()).then((data) => setText(data));
     }, []);
 
     useEffect(() => {
