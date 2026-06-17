@@ -1,65 +1,76 @@
-import Image from "next/image";
+'use client';
 
-export default function Home() {
-  return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+import { useEffect, useState } from 'react';
+
+export default function ClientPage() {
+    const [text, setText] = useState('');
+    const [element, setElement] = useState<string>('');
+
+    useEffect(() => {     // Files in the public folder are accessible from the root URL "/"
+        fetch('/accets.txt').then((response) => response.text()).then((data) => setText(data));
+    }, []);
+
+    useEffect(() => {
+        const element: HTMLElement | null = window.document.getElementById("text")
+        if(!element) return null;
+
+        const clone = element.cloneNode(true)  as HTMLElement;
+
+        clone.style.float = 'none';
+        clone.style.position = 'absolute';
+        clone.style.visibility = 'hidden';
+        clone.style.left = '-9999px';
+
+        // Ensure the clone preserves layout rules but allows layout calculations
+        clone.style.height = getComputedStyle(element).height;
+        clone.style.width = getComputedStyle(element).width;
+        clone.style.maxHeight = getComputedStyle(element).maxHeight;
+        clone.style.maxWidth = getComputedStyle(element).maxWidth;
+
+        element.parentNode?.appendChild(clone);
+
+        const fullText = element.textContent;
+        let low = 0;
+        let high = fullText.length;
+        let pivot = 0;
+        let splitIndex = fullText.length;
+
+        // 2. Use binary search to find where the overflow starts
+        while (low <= high) {
+            pivot = Math.floor((low + high) / 2);
+            clone.textContent = fullText.slice(0, pivot);
+
+            // Check if the partial text overflows the element's bounds
+            const isOverflowing = clone.scrollHeight > clone.clientHeight || clone.scrollWidth > clone.clientWidth;
+
+            if (isOverflowing) {
+                splitIndex = pivot; // Remember the earliest index that triggers overflow
+                high = pivot - 1;   // Look left
+            } else {
+                low = pivot + 1;    // Look right
+            }
+        }
+
+        const visibleText = fullText.slice(0, splitIndex).trim();
+        const lastWord = visibleText.split(" ").slice(-1).join(" ");
+
+        setElement(lastWord)
+
+        // 3. Clean up the clone and return the split strings
+        clone.remove();
+
+    }, [text]);
+
+    console.log("element>>>>>>>", element)
+
+    return (
+        <div className="flex justify-center items-center w-3xl">
+            <div id="text" className="bg-white text-black p-4 border-2 rounded-lg m-auto h-[200px] w-[300px]">
+                <p className="m-auto">
+                    {text || 'Loading text file...'}
+                </p>
+            </div>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
-  );
+    );
 }
+
